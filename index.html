@@ -27,6 +27,16 @@
           <button type="button" id="new-note-button" data-i18n="newNote"></button>
         </div>
 
+        <div class="note-search">
+          <label class="visually-hidden" for="note-search" data-i18n="searchLabel"></label>
+          <input
+            type="search"
+            id="note-search"
+            autocomplete="off"
+            data-i18n-placeholder="searchPlaceholder"
+          />
+        </div>
+
         <ul id="note-list" class="note-list"></ul>
 
         <p id="note-list-empty" class="empty-state" data-i18n="noNotesYet"></p>
