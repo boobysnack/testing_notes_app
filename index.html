@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="appTitle"></title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <header class="app-header">
+      <h1 class="app-title" data-i18n="appTitle"></h1>
+
+      <label class="language-picker">
+        <span class="visually-hidden" data-i18n="languageLabel"></span>
+        <select id="language-select">
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </label>
+    </header>
+
+    <main class="app-body">
+      <section class="note-list-pane" aria-labelledby="note-list-heading">
+        <div class="note-list-header">
+          <h2 id="note-list-heading" data-i18n="notesHeading"></h2>
+          <button type="button" id="new-note-button" data-i18n="newNote"></button>
+        </div>
+
+        <ul id="note-list" class="note-list"></ul>
+
+        <p id="note-list-empty" class="empty-state" data-i18n="noNotesYet"></p>
+      </section>
+
+      <section class="editor-pane" aria-labelledby="editor-heading">
+        <h2 id="editor-heading" class="visually-hidden" data-i18n="editorHeading"></h2>
+
+        <p id="editor-empty" class="empty-state" data-i18n="noNoteSelected"></p>
+
+        <form id="editor" class="editor" hidden>
+          <label class="visually-hidden" for="note-title" data-i18n="titleLabel"></label>
+          <input
+            type="text"
+            id="note-title"
+            class="note-title-input"
+            autocomplete="off"
+            data-i18n-placeholder="titlePlaceholder"
+          />
+
+          <label class="visually-hidden" for="note-body" data-i18n="bodyLabel"></label>
+          <textarea
+            id="note-body"
+            class="note-body-input"
+            data-i18n-placeholder="bodyPlaceholder"
+          ></textarea>
+        </form>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

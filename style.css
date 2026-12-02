@@ -1,0 +1,221 @@
+/* Notes app — layout and basic styling. Kept plain on purpose: usable first. */
+
+:root {
+  --page-bg: #f6f6f4;
+  --surface: #ffffff;
+  --border: #d9d8d3;
+  --text: #22211e;
+  --text-muted: #6b6a64;
+  --accent: #2f6f4f;
+  --accent-text: #ffffff;
+  --selected-bg: #e7efe9;
+  --radius: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--page-bg);
+}
+
+/* Hidden for the eye, still read out by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Header */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.language-picker select {
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Main layout: list on the left, editor on the right */
+
+.app-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  min-height: 0;
+}
+
+.note-list-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.note-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.note-list-header h2 {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+#new-note-button {
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+#new-note-button:hover {
+  filter: brightness(1.1);
+}
+
+/* Note list */
+
+.note-list {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.note-list:empty {
+  flex: 0;
+}
+
+.note-list-item {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.note-list-item[aria-current="true"] {
+  background: var(--selected-bg);
+}
+
+.note-list-item-title {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.note-list-item-title.is-untitled {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.note-list-item-date {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Editor */
+
+.editor-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1.25rem;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 0.75rem;
+}
+
+.note-title-input,
+.note-body-input {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.75rem;
+}
+
+.note-title-input {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.note-body-input {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  line-height: 1.5;
+}
+
+.note-title-input:focus,
+.note-body-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* Empty states */
+
+.empty-state {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.editor-pane .empty-state {
+  margin: auto;
+}
+
+[hidden] {
+  display: none !important;
+}
