@@ -27,6 +27,11 @@ const TRANSLATIONS = {
     titlePlaceholder: "Title",
     bodyPlaceholder: "Write your note…",
     untitled: "Untitled note",
+    openNote: "Open note",
+    deleteNote: "Delete note",
+    confirmDelete: "Delete this note? This cannot be undone.",
+    saving: "Saving…",
+    saved: "Saved",
   },
   de: {
     appTitle: "Notizen",
@@ -41,6 +46,12 @@ const TRANSLATIONS = {
     titlePlaceholder: "Titel",
     bodyPlaceholder: "Schreibe deine Notiz…",
     untitled: "Notiz ohne Titel",
+    openNote: "Notiz öffnen",
+    deleteNote: "Notiz löschen",
+    confirmDelete:
+      "Diese Notiz löschen? Das lässt sich nicht rückgängig machen.",
+    saving: "Wird gespeichert…",
+    saved: "Gespeichert",
   },
 };
 
@@ -132,6 +143,7 @@ const elements = {
   editorEmpty: document.getElementById("editor-empty"),
   title: document.getElementById("note-title"),
   body: document.getElementById("note-body"),
+  saveStatus: document.getElementById("save-status"),
 };
 
 /* --------------------------------------------------------------- rendering */
@@ -147,6 +159,11 @@ function renderTranslations() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
     element.placeholder = t(element.dataset.i18nPlaceholder);
   });
+
+  // The save status is set from code, so it carries its key in a data
+  // attribute and is translated from there.
+  const statusKey = elements.saveStatus.dataset.statusKey;
+  elements.saveStatus.textContent = statusKey ? t(statusKey) : "";
 }
 
 function formatDate(timestamp) {
@@ -182,7 +199,21 @@ function renderNoteList() {
     date.className = "note-list-item-date";
     date.textContent = formatDate(note.updatedAt);
 
-    item.append(title, date);
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "note-list-item-open";
+    open.setAttribute("aria-label", t("openNote"));
+    open.append(title, date);
+    open.addEventListener("click", () => selectNote(note.id));
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "note-list-item-delete";
+    remove.setAttribute("aria-label", t("deleteNote"));
+    remove.textContent = "×";
+    remove.addEventListener("click", () => deleteNote(note.id));
+
+    item.append(open, remove);
     elements.noteList.append(item);
   });
 
@@ -220,7 +251,99 @@ function createId() {
   return "note-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
 }
 
+/* Autosave ------------------------------------------------------------- */
+
+/*
+ * Writing to localStorage on every keystroke is wasteful, so a save is
+ * scheduled and pushed back as long as the user keeps typing. 400 ms is
+ * short enough to feel immediate and long enough to batch a word.
+ */
+const SAVE_DELAY = 400;
+let saveTimer = null;
+
+function showSaveStatus(key) {
+  elements.saveStatus.textContent = key ? t(key) : "";
+  elements.saveStatus.dataset.statusKey = key || "";
+}
+
+function flushSave() {
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  saveNotes();
+  showSaveStatus("saved");
+}
+
+function scheduleSave() {
+  if (saveTimer !== null) clearTimeout(saveTimer);
+  showSaveStatus("saving");
+  saveTimer = setTimeout(flushSave, SAVE_DELAY);
+}
+
+function findSelectedNote() {
+  return state.notes.find((candidate) => candidate.id === state.selectedId);
+}
+
+function handleEditorInput() {
+  const note = findSelectedNote();
+  if (!note) return;
+
+  note.title = elements.title.value;
+  note.body = elements.body.value;
+  note.updatedAt = Date.now();
+
+  // The editor keeps the text the user just typed, so only the list is
+  // redrawn — rewriting the inputs here would fight with the cursor.
+  renderNoteList();
+  scheduleSave();
+}
+
+/* Actions -------------------------------------------------------------- */
+
+/*
+ * A note with neither a title nor a body is not worth keeping. It is dropped
+ * the moment the user turns to something else, so the list stays free of
+ * ghost entries.
+ */
+function discardIfEmpty(noteId) {
+  const note = state.notes.find((candidate) => candidate.id === noteId);
+  if (!note) return;
+  if (note.title.trim() || note.body.trim()) return;
+
+  state.notes = state.notes.filter((candidate) => candidate.id !== noteId);
+  saveNotes();
+}
+
+function selectNote(noteId) {
+  if (noteId === state.selectedId) return;
+
+  if (saveTimer !== null) flushSave();
+  discardIfEmpty(state.selectedId);
+
+  state.selectedId = noteId;
+  showSaveStatus(null);
+  render();
+}
+
+function deleteNote(noteId) {
+  if (!window.confirm(t("confirmDelete"))) return;
+
+  state.notes = state.notes.filter((candidate) => candidate.id !== noteId);
+
+  if (state.selectedId === noteId) {
+    state.selectedId = null;
+    showSaveStatus(null);
+  }
+
+  saveNotes();
+  render();
+}
+
 function createNote() {
+  if (saveTimer !== null) flushSave();
+  discardIfEmpty(state.selectedId);
+
   const now = Date.now();
   const note = {
     id: createId(),
@@ -233,6 +356,7 @@ function createNote() {
   // Newest first, so a new note is visible without scrolling.
   state.notes.unshift(note);
   state.selectedId = note.id;
+  showSaveStatus(null);
 
   saveNotes();
   render();
@@ -259,6 +383,24 @@ function init() {
   });
 
   elements.newNoteButton.addEventListener("click", createNote);
+
+  elements.title.addEventListener("input", handleEditorInput);
+  elements.body.addEventListener("input", handleEditorInput);
+
+  /*
+   * Closing or reloading the page counts as leaving the open note: a pending
+   * save still has to land, and an empty note is dropped rather than left
+   * behind in the list.
+   */
+  window.addEventListener("beforeunload", () => {
+    if (saveTimer !== null) flushSave();
+    discardIfEmpty(state.selectedId);
+    saveNotes();
+  });
+
+  elements.editor.addEventListener("submit", (event) => {
+    event.preventDefault();
+  });
 
   render();
 }

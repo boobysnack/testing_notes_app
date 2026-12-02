@@ -9,6 +9,7 @@
   --accent: #2f6f4f;
   --accent-text: #ffffff;
   --selected-bg: #e7efe9;
+  --danger: #a3301f;
   --radius: 6px;
 }
 
@@ -131,12 +132,51 @@ body {
 }
 
 .note-list-item {
-  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: stretch;
   border-bottom: 1px solid var(--border);
 }
 
 .note-list-item[aria-current="true"] {
   background: var(--selected-bg);
+}
+
+.note-list-item-open {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 0.25rem 0.75rem 1rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.note-list-item-delete {
+  flex: none;
+  padding: 0 0.85rem;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.note-list-item-open:hover,
+.note-list-item-delete:hover {
+  background: var(--page-bg);
+}
+
+.note-list-item-delete:hover {
+  color: var(--danger);
+}
+
+.note-list-item-open:focus-visible,
+.note-list-item-delete:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .note-list-item-title {
@@ -201,6 +241,16 @@ body {
 .note-body-input:focus {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
+}
+
+/* Save indicator */
+
+.save-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-align: right;
 }
 
 /* Empty states */
