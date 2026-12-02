@@ -1,8 +1,9 @@
 /*
  * Notes app.
  *
- * Round 1: create a note, keep it in localStorage, show the list.
- * Editing, autosave, deleting and search come in later rounds.
+ * Notes live in localStorage. The list on the left can be filtered with a
+ * search field; the editor on the right saves as you type. Everything the
+ * user can see comes from the translation dictionary below.
  */
 
 "use strict";
@@ -390,6 +391,14 @@ function createNote() {
   state.notes.unshift(note);
   state.selectedId = note.id;
   showSaveStatus(null);
+
+  /*
+   * A new note is empty, so an active filter would hide it the moment it is
+   * created: the editor opens, but the list entry is nowhere to be seen.
+   * Creating a note means turning to something new, so the search is cleared.
+   */
+  state.searchQuery = "";
+  elements.search.value = "";
 
   saveNotes();
   render();
