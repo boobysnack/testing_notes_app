@@ -156,7 +156,7 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
-# Privat - nicht veroeffentlichen
+# Privat - nicht veroeffentlichen!
 CLAUDE.md
 AGENTS.md
 STATUS.md
