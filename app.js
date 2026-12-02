@@ -36,6 +36,7 @@ const TRANSLATIONS = {
     searchLabel: "Search notes",
     searchPlaceholder: "Search…",
     noSearchResults: "No note matches your search.",
+    backToList: "Back to list",
   },
   de: {
     appTitle: "Notizen",
@@ -59,6 +60,7 @@ const TRANSLATIONS = {
     searchLabel: "Notizen durchsuchen",
     searchPlaceholder: "Suchen…",
     noSearchResults: "Keine Notiz passt zu deiner Suche.",
+    backToList: "Zurück zur Liste",
   },
 };
 
@@ -138,13 +140,21 @@ const state = {
   language: DEFAULT_LANGUAGE,
   // Deliberately not persisted: a search is about the current moment.
   searchQuery: "",
+  /*
+   * Which half of the app is in front. Only has an effect below the layout
+   * breakpoint in style.css, where list and editor cannot sit side by side.
+   * On a wide screen both are visible and this value is ignored.
+   */
+  mobileView: "list",
 };
 
 /* --------------------------------------------------------------- elements */
 
 const elements = {
   html: document.documentElement,
+  page: document.body,
   languageSelect: document.getElementById("language-select"),
+  backToList: document.getElementById("back-to-list"),
   newNoteButton: document.getElementById("new-note-button"),
   search: document.getElementById("note-search"),
   noteList: document.getElementById("note-list"),
@@ -270,6 +280,9 @@ function renderEditor() {
 }
 
 function render() {
+  // The stylesheet reads this attribute, but only below the breakpoint.
+  elements.page.dataset.view = state.mobileView;
+
   renderTranslations();
   renderNoteList();
   renderEditor();
@@ -350,13 +363,39 @@ function discardIfEmpty(noteId) {
 }
 
 function selectNote(noteId) {
-  if (noteId === state.selectedId) return;
+  /*
+   * On a narrow screen the list covers the editor, so opening a note always
+   * has to bring the editor forward — including the note that is already
+   * open, where nothing else changes.
+   */
+  state.mobileView = "editor";
 
+  if (noteId !== state.selectedId) {
+    if (saveTimer !== null) flushSave();
+    discardIfEmpty(state.selectedId);
+
+    state.selectedId = noteId;
+    showSaveStatus(null);
+  }
+
+  render();
+}
+
+/*
+ * Going back counts as leaving the note, exactly like switching to another
+ * one: a pending save lands and an empty note is dropped.
+ */
+function showNoteList() {
   if (saveTimer !== null) flushSave();
   discardIfEmpty(state.selectedId);
 
-  state.selectedId = noteId;
-  showSaveStatus(null);
+  // The note may have just been discarded — do not keep pointing at it.
+  if (!findSelectedNote()) {
+    state.selectedId = null;
+    showSaveStatus(null);
+  }
+
+  state.mobileView = "list";
   render();
 }
 
@@ -368,6 +407,8 @@ function deleteNote(noteId) {
   if (state.selectedId === noteId) {
     state.selectedId = null;
     showSaveStatus(null);
+    // Nothing left to show on the editor side of a narrow screen.
+    state.mobileView = "list";
   }
 
   saveNotes();
@@ -400,6 +441,9 @@ function createNote() {
   state.searchQuery = "";
   elements.search.value = "";
 
+  // A new note is there to be written in, so show the editor right away.
+  state.mobileView = "editor";
+
   saveNotes();
   render();
   elements.title.focus();
@@ -425,6 +469,7 @@ function init() {
   });
 
   elements.newNoteButton.addEventListener("click", createNote);
+  elements.backToList.addEventListener("click", showNoteList);
 
   elements.search.addEventListener("input", (event) => {
     state.searchQuery = event.target.value;

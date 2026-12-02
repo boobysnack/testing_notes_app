@@ -238,6 +238,38 @@ body {
   gap: 0.75rem;
 }
 
+/*
+ * Only ever shown on a narrow screen — on a wide one the list is right
+ * there next to the editor and there is nothing to go back to.
+ */
+.editor-back {
+  display: none;
+  align-self: flex-start;
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.editor-back::before {
+  content: "←";
+  margin-right: 0.4rem;
+}
+
+.editor-back:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.editor-back:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .note-title-input,
 .note-body-input {
   font: inherit;
@@ -291,4 +323,48 @@ body {
 
 [hidden] {
   display: none !important;
+}
+
+/* Narrow screens -------------------------------------------------------- */
+
+/*
+ * Below 700 px there is no room for two columns, so the list and the editor
+ * take turns: the list is the starting point, tapping an entry brings the
+ * editor forward, and the back button returns to the list. Which of the two
+ * is in front comes from data-view on <body>, set in app.js. Above this
+ * width none of it applies and the two-column layout is untouched.
+ */
+@media (max-width: 700px) {
+  .app-body {
+    grid-template-columns: 1fr;
+    /* One single row that fills the height, instead of one sized to content. */
+    grid-template-rows: 1fr;
+  }
+
+  body[data-view="list"] .editor-pane,
+  body[data-view="editor"] .note-list-pane {
+    display: none;
+  }
+
+  .note-list-pane {
+    border-right: none;
+  }
+
+  .editor-back {
+    display: inline-flex;
+  }
+
+  .editor-pane {
+    padding: 0.9rem;
+  }
+
+  /* Easier to hit with a thumb. */
+  .note-list-item-open {
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+  }
+
+  .note-list-item-delete {
+    padding: 0 1.1rem;
+  }
 }

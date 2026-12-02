@@ -48,6 +48,14 @@
         <p id="editor-empty" class="empty-state" data-i18n="noNoteSelected"></p>
 
         <form id="editor" class="editor" hidden>
+          <!-- Only on a narrow screen, where the list is not next to the editor. -->
+          <button
+            type="button"
+            id="back-to-list"
+            class="editor-back"
+            data-i18n="backToList"
+          ></button>
+
           <label class="visually-hidden" for="note-title" data-i18n="titleLabel"></label>
           <input
             type="text"
