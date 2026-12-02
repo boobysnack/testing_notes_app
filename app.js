@@ -32,6 +32,9 @@ const TRANSLATIONS = {
     confirmDelete: "Delete this note? This cannot be undone.",
     saving: "Saving…",
     saved: "Saved",
+    searchLabel: "Search notes",
+    searchPlaceholder: "Search…",
+    noSearchResults: "No note matches your search.",
   },
   de: {
     appTitle: "Notizen",
@@ -52,6 +55,9 @@ const TRANSLATIONS = {
       "Diese Notiz löschen? Das lässt sich nicht rückgängig machen.",
     saving: "Wird gespeichert…",
     saved: "Gespeichert",
+    searchLabel: "Notizen durchsuchen",
+    searchPlaceholder: "Suchen…",
+    noSearchResults: "Keine Notiz passt zu deiner Suche.",
   },
 };
 
@@ -129,6 +135,8 @@ const state = {
   notes: [],
   selectedId: null,
   language: DEFAULT_LANGUAGE,
+  // Deliberately not persisted: a search is about the current moment.
+  searchQuery: "",
 };
 
 /* --------------------------------------------------------------- elements */
@@ -137,6 +145,7 @@ const elements = {
   html: document.documentElement,
   languageSelect: document.getElementById("language-select"),
   newNoteButton: document.getElementById("new-note-button"),
+  search: document.getElementById("note-search"),
   noteList: document.getElementById("note-list"),
   noteListEmpty: document.getElementById("note-list-empty"),
   editor: document.getElementById("editor"),
@@ -176,10 +185,27 @@ function formatDate(timestamp) {
   });
 }
 
+/*
+ * Live search over title and body, case-insensitive. An empty query matches
+ * everything, so the list behaves exactly as before when nothing is typed.
+ */
+function getVisibleNotes() {
+  const query = state.searchQuery.trim().toLowerCase();
+  if (!query) return state.notes;
+
+  return state.notes.filter(
+    (note) =>
+      note.title.toLowerCase().includes(query) ||
+      note.body.toLowerCase().includes(query),
+  );
+}
+
 function renderNoteList() {
   elements.noteList.replaceChildren();
 
-  state.notes.forEach((note) => {
+  const visibleNotes = getVisibleNotes();
+
+  visibleNotes.forEach((note) => {
     const item = document.createElement("li");
     item.className = "note-list-item";
     if (note.id === state.selectedId) {
@@ -217,7 +243,14 @@ function renderNoteList() {
     elements.noteList.append(item);
   });
 
-  elements.noteListEmpty.hidden = state.notes.length > 0;
+  /*
+   * Two different empty lists: there are no notes at all, or a search has
+   * filtered them all away. The message has to say which one it is.
+   */
+  const emptyKey = state.searchQuery.trim() ? "noSearchResults" : "noNotesYet";
+  elements.noteListEmpty.dataset.i18n = emptyKey;
+  elements.noteListEmpty.textContent = t(emptyKey);
+  elements.noteListEmpty.hidden = visibleNotes.length > 0;
 }
 
 function renderEditor() {
@@ -383,6 +416,11 @@ function init() {
   });
 
   elements.newNoteButton.addEventListener("click", createNote);
+
+  elements.search.addEventListener("input", (event) => {
+    state.searchQuery = event.target.value;
+    renderNoteList();
+  });
 
   elements.title.addEventListener("input", handleEditorInput);
   elements.body.addEventListener("input", handleEditorInput);
