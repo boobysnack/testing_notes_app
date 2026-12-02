@@ -1,4 +1,39 @@
-/* Notes app — layout and basic styling. Kept plain on purpose: usable first. */
+/*
+ * Notes app — layout and styling.
+ *
+ * The colour work is deliberately restrained: gradients sit in the frame
+ * (header, buttons, the selected marker, the empty state) and never behind
+ * text the user is reading or writing. Notes are the content; decoration
+ * must not compete with them.
+ */
+
+/*
+ * A plain custom property is just a string to the browser, so it cannot be
+ * animated. Registering it with a type lets the browser interpolate it, and
+ * that is what makes a moving gradient possible without JavaScript.
+ */
+@property --sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/*
+ * Where the light on the empty state sits. Registering them as percentages
+ * is what lets the browser interpolate between keyframes — an unregistered
+ * custom property is just a string and would jump instead of glide.
+ */
+@property --mx {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+
+@property --my {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
 
 :root {
   --page-bg: #f6f6f4;
@@ -10,7 +45,35 @@
   --accent-text: #ffffff;
   --selected-bg: #e7efe9;
   --danger: #a3301f;
-  --radius: 6px;
+
+  /*
+   * Neumorphic surfaces: everything shares one background colour and is
+   * separated by light and shadow instead of lines. Hence no borders
+   * anywhere, and radii large enough that nothing reads as a corner.
+   */
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 22px;
+  --nm-light: rgba(255, 255, 255, 0.9);
+  --nm-dark: rgba(163, 160, 148, 0.42);
+  --nm-raised:
+    -5px -5px 12px var(--nm-light),
+    6px 6px 14px var(--nm-dark);
+  --nm-raised-soft:
+    -3px -3px 7px var(--nm-light),
+    3px 3px 8px var(--nm-dark);
+  --nm-sunken:
+    inset 3px 3px 7px var(--nm-dark),
+    inset -3px -3px 7px var(--nm-light);
+
+  /*
+   * Gradient palette. Neighbouring hues around the existing green, so the
+   * blends stay calm — opposite colours turn muddy where they overlap.
+   */
+  --grad-green: #2f6f4f;
+  --grad-teal: #1f6f73;
+  --grad-moss: #557c35;
+  --grad-amber: #b8863b;
 }
 
 * {
@@ -42,14 +105,25 @@ body {
 
 /* Header */
 
+/*
+ * Mesh gradient: several soft radial blobs stacked over a base colour. CSS
+ * has no real mesh gradient, but overlapping radials that fade out to
+ * transparent come very close, and cost nothing — no image, no canvas.
+ * Painted once and then left alone, so there is no repaint while scrolling.
+ */
 .app-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 1.25rem;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  padding: 0.9rem 1.4rem;
+  z-index: 1;
+  box-shadow: 0 4px 14px rgba(163, 160, 148, 0.3);
+  background-color: var(--page-bg);
+  background-image:
+    radial-gradient(at 0% 40%, color-mix(in oklab, var(--grad-green) 20%, transparent), transparent 60%),
+    radial-gradient(at 42% 130%, color-mix(in oklab, var(--grad-teal) 17%, transparent), transparent 55%),
+    radial-gradient(at 88% -20%, color-mix(in oklab, var(--grad-amber) 14%, transparent), transparent 55%);
 }
 
 .app-title {
@@ -59,12 +133,19 @@ body {
 }
 
 .language-picker select {
-  padding: 0.3rem 0.5rem;
+  padding: 0.4rem 0.7rem;
   font: inherit;
   color: inherit;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--page-bg);
+  border: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--nm-raised-soft);
+  cursor: pointer;
+}
+
+.language-picker select:focus-visible {
+  outline: 2px solid var(--grad-green);
+  outline-offset: 2px;
 }
 
 /* Main layout: list on the left, editor on the right */
@@ -73,15 +154,21 @@ body {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(220px, 300px) 1fr;
+  gap: 1.1rem;
+  padding: 1.1rem;
   min-height: 0;
 }
 
+/* Both halves float as soft slabs rather than meeting along a line. */
 .note-list-pane {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
+  background: var(--page-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--nm-raised);
+  /* Keeps the scrolling list from poking out past the rounded corners. */
+  overflow: hidden;
 }
 
 .note-list-header {
@@ -89,8 +176,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.9rem 1rem;
-  border-bottom: 1px solid var(--border);
+  padding: 1rem 1.1rem 0.8rem;
 }
 
 .note-list-header h2 {
@@ -107,45 +193,84 @@ body {
   font: inherit;
   font-size: 0.9rem;
   color: var(--accent-text);
-  background: var(--accent);
+  background-image: linear-gradient(
+    var(--sweep),
+    var(--grad-green),
+    var(--grad-teal) 45%,
+    var(--grad-moss)
+  );
+  /* Fallback for a browser that cannot register --sweep as an angle. */
+  background-color: var(--accent);
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--nm-raised-soft);
   cursor: pointer;
 }
 
+/* Pressed in, the way a physical key would go. */
+#new-note-button:active {
+  box-shadow: var(--nm-sunken);
+  transform: translateY(1px);
+}
+
+/*
+ * The gradient turns only while the pointer is on the button: motion that
+ * answers something the user did, rather than running on its own forever.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  #new-note-button {
+    transition: --sweep 600ms ease;
+  }
+
+  #new-note-button:hover,
+  #new-note-button:focus-visible {
+    --sweep: 180deg;
+  }
+}
+
 #new-note-button:hover {
-  filter: brightness(1.1);
+  filter: brightness(1.08);
+}
+
+#new-note-button:focus-visible {
+  outline: 2px solid var(--grad-green);
+  outline-offset: 2px;
 }
 
 /* Search */
 
 .note-search {
-  padding: 0.65rem 1rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.3rem 1.1rem 0.9rem;
 }
 
+/* Input fields read as carved into the surface, not sitting on it. */
 .note-search input {
   width: 100%;
-  padding: 0.4rem 0.6rem;
+  padding: 0.55rem 0.85rem;
   font: inherit;
   font-size: 0.92rem;
   color: inherit;
   background: var(--page-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--nm-sunken);
 }
 
 .note-search input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  outline: 2px solid var(--grad-green);
+  outline-offset: 2px;
 }
 
 /* Note list */
 
 .note-list {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  /* Enough room that neighbouring shadows do not run into each other. */
+  gap: 0.75rem;
   margin: 0;
-  padding: 0;
+  padding: 0.2rem 0.9rem 1rem;
   overflow-y: auto;
   list-style: none;
 }
@@ -154,14 +279,73 @@ body {
   flex: 0;
 }
 
+/*
+ * Each note is its own raised slab. Without lines between entries, the
+ * resting shadow is the only thing that says "these are separate notes" —
+ * showing it on hover alone leaves an untouched list looking like one
+ * undivided block.
+ */
 .note-list-item {
   display: flex;
   align-items: stretch;
-  border-bottom: 1px solid var(--border);
+  flex: none;
+  background: var(--page-bg);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--nm-raised-soft);
+  /* Clips the marker strip and the button hover to the rounded corners. */
+  overflow: hidden;
+  transition: box-shadow 180ms ease;
 }
 
-.note-list-item[aria-current="true"] {
+.note-list-item:hover {
+  box-shadow: var(--nm-raised);
+}
+
+/*
+ * Every entry carries the marker strip, transparent unless the note is the
+ * open one. Giving it to all of them keeps the text from jumping sideways
+ * by three pixels when the selection moves.
+ */
+.note-list-item::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  background: transparent;
+}
+
+/* The open note is pressed into the surface. */
+.note-list-item[aria-current="true"],
+.note-list-item[aria-current="true"]:hover {
   background: var(--selected-bg);
+  box-shadow: var(--nm-sunken);
+}
+
+.note-list-item[aria-current="true"]::before {
+  background-color: var(--accent);
+  background-image: linear-gradient(
+    var(--sweep),
+    var(--grad-green),
+    var(--grad-teal) 35%,
+    var(--grad-amber) 65%,
+    var(--grad-green)
+  );
+}
+
+/*
+ * Three pixels wide, so repainting it every frame costs nothing. The same
+ * animation across a full-screen background would keep a phone busy for as
+ * long as the page is open.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .note-list-item[aria-current="true"]::before {
+    animation: sweep 7s linear infinite;
+  }
+}
+
+@keyframes sweep {
+  to {
+    --sweep: 360deg;
+  }
 }
 
 .note-list-item-open {
@@ -187,11 +371,7 @@ body {
   cursor: pointer;
 }
 
-.note-list-item-open:hover,
-.note-list-item-delete:hover {
-  background: var(--page-bg);
-}
-
+/* The slab's own shadow carries the hover, so no background change here. */
 .note-list-item-delete:hover {
   color: var(--danger);
 }
@@ -227,7 +407,13 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 1.25rem;
+  padding: 1.4rem;
+  background: var(--page-bg);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--nm-raised);
+  /* Anchor for the light layer, and it clips that layer to the corners. */
+  position: relative;
+  overflow: hidden;
 }
 
 .editor {
@@ -249,10 +435,15 @@ body {
   font: inherit;
   font-size: 0.9rem;
   color: var(--text-muted);
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--page-bg);
+  border: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--nm-raised-soft);
   cursor: pointer;
+}
+
+.editor-back:active {
+  box-shadow: var(--nm-sunken);
 }
 
 .editor-back::before {
@@ -262,7 +453,6 @@ body {
 
 .editor-back:hover {
   color: var(--text);
-  background: var(--surface);
 }
 
 .editor-back:focus-visible {
@@ -274,10 +464,11 @@ body {
 .note-body-input {
   font: inherit;
   color: inherit;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--page-bg);
+  border: none;
   border-radius: var(--radius);
-  padding: 0.6rem 0.75rem;
+  box-shadow: var(--nm-sunken);
+  padding: 0.75rem 0.95rem;
 }
 
 .note-title-input {
@@ -294,8 +485,8 @@ body {
 
 .note-title-input:focus,
 .note-body-input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
+  outline: 2px solid var(--grad-green);
+  outline-offset: 2px;
 }
 
 /* Save indicator */
@@ -319,6 +510,79 @@ body {
 
 .editor-pane .empty-state {
   margin: auto;
+}
+
+/*
+ * The only surface big enough for a real mesh gradient, and the only one
+ * with nothing to read on it. As soon as a note is open the editor covers
+ * this, so the gradient never sits behind text being written.
+ *
+ * :has() asks "does this pane contain a visible empty state?" — the one
+ * selector that lets CSS react to a child without help from JavaScript.
+ */
+.editor-pane:has(#editor-empty:not([hidden])) {
+  background-color: var(--page-bg);
+  background-image:
+    radial-gradient(at 22% 18%, color-mix(in oklab, var(--grad-teal) 26%, transparent), transparent 55%),
+    radial-gradient(at 78% 28%, color-mix(in oklab, var(--grad-amber) 20%, transparent), transparent 50%),
+    radial-gradient(at 62% 88%, color-mix(in oklab, var(--grad-green) 28%, transparent), transparent 55%),
+    radial-gradient(at 8% 92%, color-mix(in oklab, var(--grad-moss) 18%, transparent), transparent 45%);
+}
+
+.editor-pane:has(#editor-empty:not([hidden])) .empty-state {
+  color: var(--text);
+  /* Keep the message above the light rather than under it. */
+  position: relative;
+  z-index: 1;
+}
+
+/*
+ * The drifting light: a white core with a wider coloured halo, both
+ * centred on --mx / --my. It is only a background, so moving it repaints
+ * this one pane and never touches layout.
+ */
+.editor-pane:has(#editor-empty:not([hidden]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle 200px at var(--mx) var(--my), color-mix(in oklab, #ffffff 60%, transparent), transparent 70%),
+    radial-gradient(circle 420px at var(--mx) var(--my), color-mix(in oklab, var(--grad-teal) 24%, transparent), transparent 70%);
+}
+
+/*
+ * The light drifts on its own. Nothing drives it from JavaScript, so it
+ * behaves the same with a mouse, on a touch screen and while the window
+ * sits untouched.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .editor-pane:has(#editor-empty:not([hidden]))::before {
+    animation: drift 20s ease-in-out infinite;
+  }
+}
+
+@keyframes drift {
+  0% {
+    --mx: 30%;
+    --my: 26%;
+  }
+  25% {
+    --mx: 71%;
+    --my: 34%;
+  }
+  50% {
+    --mx: 64%;
+    --my: 74%;
+  }
+  75% {
+    --mx: 27%;
+    --my: 67%;
+  }
+  100% {
+    --mx: 30%;
+    --my: 26%;
+  }
 }
 
 [hidden] {
